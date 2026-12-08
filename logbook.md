@@ -108,10 +108,6 @@ git remote add origin https://github.com/TranDucThanh-tech/CTF_project.git
 - **Cách khắc phục:** Tạo Personal Access Token (Fine-grained, chỉ cấp quyền Contents: Read and write cho repo `CTF_project`) và dùng token thay cho mật khẩu.
 - **Lưu ý an toàn:** Token là bí mật, không ghi vào logbook, không đưa vào ảnh chụp màn hình.
 - **Học được:** Git chạy cục bộ (`init`, `add`, `commit`), còn GitHub là nơi lưu trữ từ xa. `remote` đặt tên (`origin`) cho địa chỉ, `push` gửi commit lên, và cần bước xác thực (token hoặc SSH key).
-### Việc cần kiểm tra
-- [ ] Hai file PDF trong `report/` (`Lựa_chọn.pdf`, `Định_lý_số_dư_trung_hoa.pdf`) là tài liệu do tôi tự viết hay tài liệu của người khác? Nếu của người khác thì gỡ khỏi Git (`git rm --cached`) và ghi nguồn.
-- [ ] Ảnh trong `evidence/` có lộ thông tin nhạy cảm không.
----
  
 ## Mục 5. Dựng môi trường Docker cho bài Crypto
  
@@ -136,8 +132,9 @@ docker run -it --rm -v "$PWD":/work ctf-crypto
 ### Sự cố 6: Dockerfile bị chèn dòng rác
 - **Hiện tượng:** `ERROR: Invalid requirement: 'python:3.12-slim'`, dòng lỗi `Dockerfile:2` là `RUN pip install --no-cache-dir pycrytodomeFROM python:3.12-slim`.
 - **Nguyên nhân:** Khi soạn trong nano, nội dung bị chèn lẫn (thiếu chữ `p` trong `pycryptodome` và dính liền với dòng `FROM`). Pip hiểu `python:3.12-slim` là tên một gói.
-- **Cách khắc phục:** Sửa lại file cho đúng nội dung ở trên (ghi lại bằng `cat > Dockerfile << 'EOF'` hoặc sửa trong trình soạn thảo).
+- **Cách khắc phục:** Sửa trong trình soạn thảo.
 - **Học được:** Khi `docker build` lỗi, đọc đoạn có dấu `>>>` trước tiên vì nó chỉ đúng dòng sai.
+- **Bằng chứng:** evidence/10-dockerfile-typo-vscode-terminal.png, evidence/11-docker-build-typo-error.png
 ### Sự cố 7: `pull access denied for ctf-crypto`
 - **Hiện tượng:** `docker run ... ctf-crypto` báo `repository does not exist or may require 'docker login'`.
 - **Nguyên nhân:** Image chưa được build (lần build trước thất bại, sau khi sửa Dockerfile tôi chưa build lại). Docker không tìm thấy image cục bộ nên đi tìm trên Docker Hub.
@@ -147,31 +144,171 @@ docker run -it --rm -v "$PWD":/work ctf-crypto
 - **Hiện tượng:** `docker images` hiện cả `ctf-crypto` và `ctf-cryto`.
 - **Nguyên nhân:** Lần build trước tôi gõ sai tên thành `ctf-cryto`.
 - **Cách khắc phục:** `docker rmi ctf-cryto`.
+- **Bằng chứng:** `evidence/13-docker-run-ctf-cryto-error.png`
 ### Kết quả
 - Build thành công image `ctf-crypto:latest` (~324MB dung lượng đĩa, ~74MB nội dung nén).
 - Dòng `CACHED [2/3] RUN pip install ...` cho thấy Docker dùng lại layer đã build ở lần trước, đúng với cơ chế layer.
-- **Bằng chứng:** [điền tên ảnh `docker build` và `docker images` trong `evidence/`]
+- **Bằng chứng:** `evidence/15-docker-run-ctf-crypto-verify-env.png`
 ---
- 
+ ### Kiểm tra môi trường trước khi giải
+- Lệnh: chạy `docker run --rm ctf-crypto python -c "..."` import các thư viện
+  và hai hàm đề dùng (`getPrime`, `randint`).
+- Kết quả: Python [điền phiên bản], pycryptodome 4.6.0, sympy 1.14.0, gmpy2 2.3.2;
+  `getPrime(64)` trả về số nguyên tố 64 bit.
+- Kết luận: môi trường đủ cho bài 1. `pwntools` chưa cài, sẽ thêm vào Dockerfile
+  nếu cần tự động hóa việc nói chuyện với dịch vụ.
+- Bằng chứng: `evidence/16-docker-env-check.png`
 ## Mục 6. Phân tích sơ bộ bài 1 (`chinese-lazy-theorem-1`)
- 
-- **Thời gian:** 24/11
-- **Trạng thái:** Chưa thực hiện.
-- **Việc cần làm:**
-  1. Chạy `ls -la` và `cat chall.py` trong `challenges/clt1`.
-  2. Tự trả lời bằng lời của mình:
-     - Chương trình sinh dữ liệu / mã hóa như thế nào?
-     - Tôi được cho những giá trị nào (n, e, c, ...)?
-     - Flag đang được giấu ở đâu, và cần tìm đại lượng nào để lấy ra?
-  3. Ghi giả thuyết ban đầu, kể cả khi sau này sai.
+
+- **Thời gian:** 5/12 20:28
+- **Trạng thái:** Đã đọc đề, chưa giải.
+- **File đề:** `challenges/clt1/chinese-lazy-theorem-1.py`
+- **Việc đã làm:**
+  - [x] Đọc toàn bộ mã nguồn đề.
+  - [x] Trả lời ba câu phân tích sơ bộ.
+  - [x] Ghi giả thuyết ban đầu.
+  - [ ] Chạy cục bộ với `flag.txt` giả (bằng chứng: `evidence/16-clt1-run-local.png`).
+  - [ ] Thí nghiệm nhỏ để kiểm chứng giả thuyết.
+
+### Câu 1. Chương trình sinh dữ liệu như thế nào?
+- Sinh hai số nguyên tố 512 bit `p`, `q` bằng `getPrime(512)`, tính `n = p*q` (khoảng 1024 bit).
+- Chọn bí mật `target = randint(1, n)`, tức một số ngẫu nhiên trong khoảng từ 1 đến `n`.
+- Chương trình là một trò chơi đoán số có menu ba lựa chọn.
+
+### Câu 2. Những giá trị được cho?
+- **Được in sẵn:** `p` và `q` (ngay khi kết nối) nên **tự tính được `n`**.
+- **Oracle (lựa chọn 1):** nhập một số nguyên dương `modulus`, chương trình trả về `target % modulus`. Chỉ được hỏi **đúng một lần** (biến `used_oracle`).
+- **Lựa chọn 2:** nhập một số đoán. Đúng thì in dòng đầu của `flag.txt`. Dù đúng hay sai, chương trình đều `exit()` nên chỉ được đoán **một lần**.
+- **Không biết:** `target`.
+
+### Câu 3. Flag được giấu ở đâu, cần tìm đại lượng nào?
+- Flag nằm trong `flag.txt` trên server, chỉ được in ra khi `int(guess) == target`.
+- Vậy đại lượng cần tìm là **chính `target`**, và phải đúng ngay lần đoán duy nhất.
+- Không gian tìm kiếm khoảng 2^1024 giá trị, nên **không thể dò thử**. Cần suy ra `target` từ câu trả lời của oracle.
+
+### Quan sát ban đầu
+- Câu trả lời của oracle luôn nằm trong `[0, modulus - 1]`, nên số giá trị có thể nhận phụ thuộc vào `modulus` tôi chọn.
+- Tôi kiểm soát hoàn toàn tham số `modulus`. Chỉ có điều kiện `modulus > 0`, không có giới hạn trên.
+- Chương trình in sẵn `p`, `q`, khác với RSA thực tế nơi hai số này là bí mật.
+
 ### Giả thuyết ban đầu
-_(điền sau khi đọc đề)_
- 
----
- 
-## Mục 7. Giải bài 1
- 
-_(điền sau)_
+
+**Giả thuyết 1 (từ tên bài "Chinese remainder theorem").**
+Vì `p`, `q` được in ra và tên bài nhắc đến CRT, có thể cần biết `target mod p` và `target mod q` rồi ghép lại bằng CRT để ra `target mod pq`.
+- *Điểm nghi ngờ:* oracle chỉ cho hỏi **một lần**, nên không lấy được hai phần dư riêng.
+- *Cách kiểm chứng:* Chạy `chinese-lazy-theorem-1.py` cục bộ trong container `ctf-crypto` (với `flag.txt` giả):
+  1. Chọn `1`, nhập `modulus = p` (copy số `p` chương trình in ra), ghi lại câu trả lời `r`.
+  2. Chọn `1` lần thứ hai, quan sát phản ứng của chương trình.
+  3. Đối chiếu với mã nguồn (biến `used_oracle`).
+- *Kết quả:*
+  - Hỏi `modulus = p`: oracle trả về `r = target mod p`.
+  - Chọn `1` lần hai: chương trình in `too lazy`, không cho nhập modulus mới (kiểm tra `used_oracle` nằm trước lệnh `input`).
+  - Bằng chứng: `evidence/17-clt1-h1-probe.png`
+- *Kết luận:* Sau một truy vấn chỉ biết `target mod p`, không lấy thêm được `target mod q`. Vì vậy không thể hỏi riêng `p`, `q` rồi ghép bằng CRT. Giả thuyết 1 không dùng được nguyên dạng.
+
+**Giả thuyết 2.** Nếu `modulus` đủ lớn thì `target % modulus` chính là `target`, do đó chỉ cần một lần truy vấn để xác định `target`.
+
+- *Suy luận:*
+
+  **1. Đặt vấn đề**
+
+  Đẳng thức `target % modulus = target` được thỏa mãn khi `modulus > target`. Do giá trị của `target` chưa được biết, cần xác định cận trên của đại lượng này.
+
+  **2. Xác định cận trên của `target`**
+
+  Theo mã nguồn:
+
+  ```python
+  target = randint(1, n)
+  ```
+
+  Suy ra `1 ≤ target ≤ n`. Bài toán được quy về việc xác định cận trên của `n`.
+
+  **3. Xác định nguồn gốc của `n`**
+
+  ```python
+  n = p*q
+  ```
+
+  Vì `n` là tích của `p` và `q`, cận trên của `n` phụ thuộc vào cận trên của hai thừa số này.
+
+  **4. Xác định độ lớn của `p` và `q`**
+
+  ```python
+  p = getPrime(512)
+  q = getPrime(512)
+  ```
+
+  Hàm `getPrime(512)` sinh số nguyên tố có độ dài đúng 512 bit. Do đó:
+
+  `2^511 ≤ p, q < 2^512`
+
+  **5. Suy luận**
+
+  Từ cận của `p` và `q`, ta có:
+
+  `2^1022 ≤ n = p × q < 2^1024`
+
+  Kết hợp với kết quả ở mục 2:
+
+  `1 ≤ target ≤ n < 2^1024`
+
+  **6. Kết luận**
+
+  Chọn `modulus = 2^1024`, khi đó `modulus > target`, suy ra:
+
+  `target % modulus = target`
+
+  Như vậy, chỉ với một lần truy vấn, giá trị của `target` được xác định hoàn toàn. Giả thuyết 2 có **thể đúng đúng**.
+
+  
+## Mục 7. Giải bài 1 (`chinese-lazy-theorem-1`)
+- **Thời gian:** đêm 8/12, rạng sáng 9/12
+- **Mục tiêu:** Kiểm chứng Giả thuyết 2 bằng thực nghiệm và lấy flag trên môi trường cục bộ.
+
+### Lỗ hổng
+Chương trình chỉ kiểm tra `modulus > 0`, không giới hạn trên. Vì `target ≤ n < 2^1024`, khi chọn `modulus = 2^1024` thì `target % modulus = target`, tức oracle trả về nguyên giá trị bí mật.
+
+### Các bước thực hiện
+
+**Bước 1. Tính giá trị `2^1024`**
+
+Chương trình đọc đầu vào bằng `int()` nên không hiểu biểu thức `2**1024`, phải nhập số thập phân đầy đủ (309 chữ số).
+
+```bash
+python3 -c "print(2**1024)"
+```
+
+- **Bằng chứng:** `evidence/18-calc-2-pow-1024-value.png`
+
+**Bước 2. Chạy đề trong container**
+
+```bash
+cd /work/challenges/clt1
+python chinese-lazy-theorem-1.py
+```
+
+**Bước 3. Truy vấn oracle rồi đoán số**
+
+```text
+>> 1
+Type your modulus here: 17976931348623159...24137216
+63241232610725469...04398291359
+
+>> 2
+Type your guess here: 63241232610725469...04398291359
+lactf{test_flag_local}
+```
+
+- **Bằng chứng:** `evidence/19-clt1-solve-get-flag.png`
+
+
+### Kết quả
+- Giả thuyết 2 **đúng**: giá trị oracle trả về được chương trình chấp nhận là `target`.
+- Chỉ cần một truy vấn, không cần dùng CRT.
+
+### Biện pháp phòng thủ
+Giới hạn trên cho `modulus` ở mức nhỏ (ví dụ `modulus ≤ 2^64`). Khi đó một truy vấn chỉ cho biết phần dư, không đủ để xác định `target` gồm khoảng 1024 bit.
  
 ## Mục 8. Giải bài 2
  
@@ -181,7 +318,7 @@ _(điền sau)_
  
 _(điền sau: ví dụ viết lại script tổng quát, tái hiện cục bộ, so sánh hai cách giải, đề xuất biện pháp phòng thủ)_
  
-## Mục 10. Tài liệu tham khảo đã dùng
+## Mục 10. Tài liệu tham khảo đã dùng 
  
 | Nguồn | Dùng để làm gì | Đã diễn giải bằng lời của mình? |
 |---|---|---|
@@ -195,7 +332,7 @@ _(điền sau: ví dụ viết lại script tổng quát, tái hiện cục bộ
  
 | Mục | Số giờ |
 |---|---|
-| 1-5. Thiết lập môi trường, Git, Docker | [số giờ] |
+| 1-5. Thiết lập môi trường, Git, Docker | 2 |
 | 6-8. Phân tích và giải bài | |
 | 9. Mở rộng | |
 | Viết báo cáo | |
