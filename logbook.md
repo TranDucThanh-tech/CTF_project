@@ -311,7 +311,8 @@ lactf{test_flag_local}
 Giới hạn trên cho `modulus` ở mức nhỏ (ví dụ `modulus ≤ 2^64`). Khi đó một truy vấn chỉ cho biết phần dư, không đủ để xác định `target` gồm khoảng 1024 bit.
  
 # Mục 8. So sánh đề bài hai challenge
- 
+
+- Thời gian: đêm 8/12, rạng sáng 9/12 
 - **Mục tiêu:** Xác định bài 2 thay đổi gì so với bài 1, và cách giải bài 1 còn dùng được không.
 - **File đối chiếu:** `challenges/clt1/chinese-lazy-theorem-1.py`, `challenges/clt2/chinese-lazy-theorem-2.py`
  
@@ -340,25 +341,130 @@ Giới hạn trên cho `modulus` ở mức nhỏ (ví dụ `modulus ≤ 2^64`). 
 - **Hai lượt hỏi vẫn chưa chắc đủ.** Mỗi `modulus` nhỏ hơn `2^512`, nên `lcm(m1, m2)` nhỏ hơn `2^1024`, trong khi `target` có thể tới gần `2^1029`. Sau hai truy vấn vẫn có thể còn nhiều ứng viên.
 - **30 lần đoán dùng để bù phần thiếu.** Hệ số `30 = 2*3*5` trong `n` trùng với số lần đoán, gợi ý rằng cần thu hẹp `target` còn tối đa 30 ứng viên rồi thử lần lượt.
  
-### 8.4. Giả thuyết cho bài 2 (chưa kiểm chứng)
-- Chọn `m1`, `m2` sao cho `lcm(m1, m2)` đủ lớn để số ứng viên của `target` không vượt quá 30.
-- *Cần làm:* chọn cụ thể `m1`, `m2`; viết công thức liệt kê ứng viên; chạy cục bộ với `flag.txt` giả.
- 
-### 8.5. Nhận xét về phòng thủ
-Giới hạn `modulus <= max(p, q)` ngăn được việc lộ toàn bộ `target` trong một truy vấn. Tuy vậy, cận này vẫn rất lớn (khoảng 512 bit mỗi lượt), nên cần xét tổng lượng thông tin của **tất cả** truy vấn cộng với số lần đoán, không chỉ từng truy vấn riêng lẻ.
+### 8.4. Giả thuyết cho bài 2
+- Thời gian: Tối 12/12
 
- 
-## Mục 9. Phần tùy biến / mở rộng
- 
-_(điền sau: ví dụ viết lại script tổng quát, tái hiện cục bộ, so sánh hai cách giải, đề xuất biện pháp phòng thủ)_
- 
+**Giả thuyết 2.** Với hai modulus **bất kỳ** `m1`, `m2` thỏa `0 < m1, m2 ≤ max(p, q)` và `gcd(m1, m2) = 1`, hai truy vấn cho biết `target mod m1*m2` (bằng CRT). Nếu `m1*m2 ≥ pq` thì `target` chỉ còn tối đa 30 ứng viên, đủ để thử hết bằng 30 lần đoán.
+
+*Suy luận:*
+
+**1. Ràng buộc của oracle**
+
+Đặt `M = max(p, q)`. Đề cho hỏi hai lần, mỗi lần `0 < modulus ≤ M`, nên mỗi modulus dưới `2^512`. Đặt `r1 = target mod m1`, `r2 = target mod m2`.
+
+**2. Ghép bằng CRT**
+
+Vì `gcd(m1, m2) = 1`, nghịch đảo `m1^(-1) mod m2` tồn tại. Viết `x = r1 + m1*k` (thỏa điều kiện theo `m1`), thay vào điều kiện theo `m2`:
+
+`k = (r2 - r1) * m1^(-1) mod m2`
+
+Khi đó `x = target mod L`, với `L = m1*m2` và `0 ≤ x < L`.
+
+**3. Đếm ứng viên**
+
+Đặt `N = 30pq`. Theo mã nguồn `1 ≤ target ≤ N` và `target ≡ x (mod L)`, nên `target ∈ {x, x + L, x + 2L, ...}` (bỏ `0` nếu `x = 0`). Giả sử `L ≥ pq`:
+- `x ≥ 1`: `target = x + i*L`, cần `i*L < N = 30pq ≤ 30L`, suy ra `i ≤ 29`. Tối đa 30 giá trị.
+- `x = 0`: `target = k*L`, cần `k*L ≤ 30pq ≤ 30L`, suy ra `k ≤ 30`. Tối đa 30 giá trị.
+
+Tổng quát, số ứng viên xấp xỉ `N / L`, tức độ dài khoảng của `target` chia cho `lcm` các modulus đã hỏi.
+
+**4. Điều kiện chọn `m1`, `m2`**
+
+Cần ba điều kiện: `m1, m2 ≤ M`, `gcd(m1, m2) = 1`, `m1*m2 ≥ pq`. Một số cặp thỏa:
+- `(p, q)`: `L = pq`, đúng 30 ứng viên.
+- `(M, M - 1)`: nguyên tố cùng nhau, và `L = M(M-1) ≥ pq` vì nếu `M = q` thì `p ≤ q - 1`. Số ứng viên ≤ 30.
+- Hai số ngẫu nhiên cùng lớn, nguyên tố cùng nhau, có tích ≥ `pq`.
+
+
+**5. Lựa chọn thực dụng: `m1 = p`, `m2 = q`**
+
+Với cặp `(p, q)` đề đã in sẵn, cả ba điều kiện ở bước 4 được thỏa **ngay từ đầu**, không cần kiểm tra thêm:
+- `p ≤ max(p, q)` và `q ≤ max(p, q)` hiển nhiên, nên cả hai đều hợp lệ với oracle.
+- `gcd(p, q) = 1` vì `p`, `q` là hai số nguyên tố khác nhau.
+- `p*q = pq` nên `L = pq` đúng bằng ngưỡng cần, số ứng viên là `30pq / pq = 30`, cố định.
+
+
+
+**6. Kết luận**
+
+Bài 2 giải được với cả một họ cặp modulus: điều quyết định là tích hai modulus nguyên tố cùng nhau đạt ít nhất `pq`. Trong họ đó, cặp `(p, q)` là lựa chọn gọn nhất vì thỏa mọi điều kiện mà không cần kiểm tra. Hệ số `30 = 2*3*5` trong `n` khớp với số lần đoán của đề.
+
+---
+
+## Mục 9. Giải bài 2 (`chinese-lazy-theorem-2`)
+
+- **Thời gian:** 12/12, khoảng 21:25
+- **Mục tiêu:** Kiểm chứng Giả thuyết 2 (Mục 8.4) trên đề, chọn `m1 = p`, `m2 = q`, và lấy flag trên môi trường cục bộ.
+- **File đề:** `challenges/clt2/chinese-lazy-theorem-2.py`
+
+### Ý tưởng
+Hỏi oracle với `modulus = p` rồi `modulus = q` để có `r1 = target mod p`, `r2 = target mod q`. Ghép bằng CRT được `x = target mod pq`. Vì `target ∈ [1, 30pq]` nên chỉ còn 30 ứng viên `x + i*pq`, vừa đủ cho 30 lần đoán.
+
+### Các bước thực hiện
+
+**Bước 1. Chạy đề trong container**
+
+```bash
+cd ~/Documents/CTF_Project
+docker run -it --rm -v "$PWD":/work ctf-crypto
+cd /work/challenges/clt2
+python chinese-lazy-theorem-2.py
+```
+
+Chương trình in `p` và `q` ngay khi chạy.
+
+**Bước 2. Hỏi oracle hai lần**
+
+```text
+>> 1
+Type your modulus here: <p>
+r1 = 21734234270119539...
+>> 1
+Type your modulus here: <q>
+r2 = 48789446991204305...
+```
+
+- **Bằng chứng:** `evidence/20-clt2-oracle-queries.png`
+
+**Bước 3. Tính 30 ứng viên trong Python**
+
+Mở `python` trong container, gán `p`, `q`, `r1`, `r2` bằng các số vừa có, rồi chạy:
+
+```python
+k = (r2 - r1) * pow(p, -1, q) % q
+x = r1 + p * k                      # x = target mod pq
+s = 1 if x == 0 else 0
+for i in range(s, s + 30): print(x + i * p * q)
+```
+
+- **Bằng chứng:** `evidence/21-clt2-crt-candidates.png`
+
+**Bước 4. Đoán lần lượt**
+
+Dán từng ứng viên. Sai thì in `nope` và cho đoán tiếp, đúng thì in flag.
+
+- **Bằng chứng:** `evidence/22-clt2-guess-get-flag.png`
+
+### Sự cố 9: `SyntaxError` khi gõ điều kiện trong Python
+- **Hiện tượng:** `SyntaxError: expected 'else' after 'if' expression` ở dòng `s=1 if x = 0 else 0`.
+- **Nguyên nhân:** Tôi dùng `=` (phép gán) thay vì `==` (phép so sánh) trong điều kiện.
+- **Cách khắc phục:** Gõ lại `s = 1 if x == 0 else 0`.
+- **Học được:** `=` gán giá trị cho biến, `==` so sánh hai giá trị.
+- **Bằng chứng:** hiện trong `evidence/22-clt2-crt-candidates.png`.
+
+### Kết quả
+- Tính được 30 ứng viên từ `r1`, `r2`, đoán lần lượt cho tới khi trúng. Số lần đoán: _(điền, bằng số dòng `nope` cộng 1, luôn ≤ 30)_.
+- Chương trình in flag `lactf{n0t_$o_l@@AzY_aNYm0Re}`.
+- Giả thuyết 2 **đúng**: `target` nằm trong 30 ứng viên và được chương trình chấp nhận.
+
+### Biện pháp phòng thủ
+Giới hạn `modulus ≤ max(p, q)` vẫn quá rộng: hai lượt hỏi, mỗi lượt khoảng 512 bit, cộng với 30 lần đoán, đủ để lộ toàn bộ `target` (khoảng 1029 bit). Cách sửa là hạ cận `modulus` xuống nhỏ (ví dụ `≤ 2^64`, hai lượt chỉ cho khoảng 128 bit), hoặc giảm số lượt hỏi và số lần đoán.
 ## Mục 10. Tài liệu tham khảo đã dùng 
  
 | Nguồn | Dùng để làm gì | Đã diễn giải bằng lời của mình? |
 |---|---|---|
 | LA CTF 2023 archive (uclaacm/lactf-archive) | Lấy file challenge | - |
 | CTFtime event 1732 | Thông tin cuộc thi | - |
-| _(thêm writeup, blog, tài liệu khác nếu xem)_ | | |
  
 ---
  
@@ -367,8 +473,7 @@ _(điền sau: ví dụ viết lại script tổng quát, tái hiện cục bộ
 | Mục | Số giờ |
 |---|---|
 | 1-5. Thiết lập môi trường, Git, Docker | 2 |
-| 6-8. Phân tích và giải bài | |
-| 9. Mở rộng | |
-| Viết báo cáo | |
-| **Tổng** | |
+| 6-9. Phân tích, học bài, giải bài | 12|
+| Viết báo cáo |3 |
+| **Tổng** | 17|
  
