@@ -310,9 +310,43 @@ lactf{test_flag_local}
 ### Biện pháp phòng thủ
 Giới hạn trên cho `modulus` ở mức nhỏ (ví dụ `modulus ≤ 2^64`). Khi đó một truy vấn chỉ cho biết phần dư, không đủ để xác định `target` gồm khoảng 1024 bit.
  
-## Mục 8. Giải bài 2
+# Mục 8. So sánh đề bài hai challenge
  
-_(điền sau)_
+- **Mục tiêu:** Xác định bài 2 thay đổi gì so với bài 1, và cách giải bài 1 còn dùng được không.
+- **File đối chiếu:** `challenges/clt1/chinese-lazy-theorem-1.py`, `challenges/clt2/chinese-lazy-theorem-2.py`
+ 
+### 8.1. Điểm giống nhau
+- Sinh `p`, `q` bằng `getPrime(512)` và in cả hai ra ngay khi kết nối.
+- Bí mật `target = randint(1, n)`.
+- Oracle trả về `target % modulus`, với `modulus` do người chơi chọn.
+- `modulus <= 0` bị từ chối và **không** bị tính lượt.
+- Menu ba lựa chọn. Flag là dòng đầu của `flag.txt`, chỉ in khi đoán đúng `target`.
+- Đã chọn đoán (lựa chọn 2) thì chương trình kết thúc sau đó, không quay lại hỏi oracle được.
+ 
+### 8.2. Điểm khác nhau
+ 
+| Tiêu chí | Bài 1 | Bài 2 |
+|---|---|---|
+| Giá trị `n` | `p*q` | `p*q*2*3*5 = 30pq` |
+| Khoảng của `target` | `[1, pq]`, dưới `2^1024` | `[1, 30pq]`, dưới `2^1029` |
+| Số lượt hỏi oracle | 1 (`used_oracle`) | 2 (`oracle_uses`) |
+| Cận trên của `modulus` | Không có | `modulus <= max(p, q)`, dưới `2^512` |
+| `modulus` vượt cận | Không áp dụng | In `something smaller pls`, không tính lượt |
+| Số lần đoán | 1 | 30 (vòng `for` liên tiếp) |
+ 
+### 8.3. Ý nghĩa của các thay đổi
+- **Cận trên của `modulus` chặn cách giải bài 1.** Không thể gửi `modulus = 2^1024` nữa. Vì `target` có thể lớn hơn `max(p, q)` rất nhiều, một phần dư không còn đủ để xác định `target`.
+- **Hai lượt hỏi khiến CRT trở nên cần thiết.** Hai phần dư theo `m1`, `m2` có thể ghép lại để biết `target mod lcm(m1, m2)`. Giả thuyết 1 của bài 1 thất bại vì thiếu lượt hỏi thứ hai, nên đáng được xét lại ở bài 2.
+- **Hai lượt hỏi vẫn chưa chắc đủ.** Mỗi `modulus` nhỏ hơn `2^512`, nên `lcm(m1, m2)` nhỏ hơn `2^1024`, trong khi `target` có thể tới gần `2^1029`. Sau hai truy vấn vẫn có thể còn nhiều ứng viên.
+- **30 lần đoán dùng để bù phần thiếu.** Hệ số `30 = 2*3*5` trong `n` trùng với số lần đoán, gợi ý rằng cần thu hẹp `target` còn tối đa 30 ứng viên rồi thử lần lượt.
+ 
+### 8.4. Giả thuyết cho bài 2 (chưa kiểm chứng)
+- Chọn `m1`, `m2` sao cho `lcm(m1, m2)` đủ lớn để số ứng viên của `target` không vượt quá 30.
+- *Cần làm:* chọn cụ thể `m1`, `m2`; viết công thức liệt kê ứng viên; chạy cục bộ với `flag.txt` giả.
+ 
+### 8.5. Nhận xét về phòng thủ
+Giới hạn `modulus <= max(p, q)` ngăn được việc lộ toàn bộ `target` trong một truy vấn. Tuy vậy, cận này vẫn rất lớn (khoảng 512 bit mỗi lượt), nên cần xét tổng lượng thông tin của **tất cả** truy vấn cộng với số lần đoán, không chỉ từng truy vấn riêng lẻ.
+
  
 ## Mục 9. Phần tùy biến / mở rộng
  
