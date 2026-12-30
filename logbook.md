@@ -3,7 +3,7 @@
 - **Chủ đề chính:** Mật mã học (Crypto)
 - **Challenge:** `chinese-lazy-theorem-1` và `chinese-lazy-theorem-2` (LA CTF 2023, UCLA ACM)
 - **Nguồn challenge:** https://github.com/uclaacm/lactf-archive (thư mục `2023/crypto/`)
-- **Môi trường:** Ubuntu 26.04.1 LTS, Docker 29.10.0, Python 3.12 (trong container)
+- **Môi trường:** Ubuntu 26.04.1 LTS, Docker 29.10.0, Python 3.12.16
 - **Repo cá nhân:** https://github.com/TranDucThanh-tech/CTF_project
 ---
  
@@ -153,7 +153,7 @@ docker run -it --rm -v "$PWD":/work ctf-crypto
  ### Kiểm tra môi trường trước khi giải
 - Lệnh: chạy `docker run --rm ctf-crypto python -c "..."` import các thư viện
   và hai hàm đề dùng (`getPrime`, `randint`).
-- Kết quả: Python [điền phiên bản], pycryptodome 4.6.0, sympy 1.14.0, gmpy2 2.3.2;
+- Kết quả: python 3.12.16, pycryptodome 4.6.0, sympy 1.14.0, gmpy2 2.3.2;
   `getPrime(64)` trả về số nguyên tố 64 bit.
 - Kết luận: môi trường đủ cho bài 1. `pwntools` chưa cài, sẽ thêm vào Dockerfile
   nếu cần tự động hóa việc nói chuyện với dịch vụ.
@@ -167,8 +167,8 @@ docker run -it --rm -v "$PWD":/work ctf-crypto
   - [x] Đọc toàn bộ mã nguồn đề.
   - [x] Trả lời ba câu phân tích sơ bộ.
   - [x] Ghi giả thuyết ban đầu.
-  - [ ] Chạy cục bộ với `flag.txt` giả (bằng chứng: `evidence/16-clt1-run-local.png`).
-  - [ ] Thí nghiệm nhỏ để kiểm chứng giả thuyết.
+  - [x] Chạy cục bộ.
+  - [x] Thí nghiệm nhỏ để kiểm chứng giả thuyết.
 
 ### Câu 1. Chương trình sinh dữ liệu như thế nào?
 - Sinh hai số nguyên tố 512 bit `p`, `q` bằng `getPrime(512)`, tính `n = p*q` (khoảng 1024 bit).
@@ -259,7 +259,7 @@ Vì `p`, `q` được in ra và tên bài nhắc đến CRT, có thể cần bi�
 
   `target % modulus = target`
 
-  Như vậy, chỉ với một lần truy vấn, giá trị của `target` được xác định hoàn toàn. Giả thuyết 2 có **thể đúng đúng**.
+  Như vậy, chỉ với một lần truy vấn, giá trị của `target` được xác định hoàn toàn. Giả thuyết 2 có **thể đúng**.
 
   
 ## Mục 7. Giải bài 1 (`chinese-lazy-theorem-1`)
@@ -344,7 +344,7 @@ Giới hạn trên cho `modulus` ở mức nhỏ (ví dụ `modulus ≤ 2^64`). 
 ### 8.4. Giả thuyết cho bài 2
 - Thời gian: Tối 12/12
 
-**Giả thuyết 2.** Với hai modulus **bất kỳ** `m1`, `m2` thỏa `0 < m1, m2 ≤ max(p, q)` và `gcd(m1, m2) = 1`, hai truy vấn cho biết `target mod m1*m2` (bằng CRT). Nếu `m1*m2 ≥ pq` thì `target` chỉ còn tối đa 30 ứng viên, đủ để thử hết bằng 30 lần đoán.
+**Giả thuyết 3.** Với hai modulus **bất kỳ** `m1`, `m2` thỏa `0 < m1, m2 ≤ max(p, q)` và `gcd(m1, m2) = 1`, hai truy vấn cho biết `target mod m1*m2` (bằng CRT). Nếu `m1*m2 ≥ pq` thì `target` chỉ còn tối đa 30 ứng viên, đủ để thử hết bằng 30 lần đoán.
 
 *Suy luận:*
 
@@ -394,7 +394,7 @@ Bài 2 giải được với cả một họ cặp modulus: điều quyết đ�
 ## Mục 9. Giải bài 2 (`chinese-lazy-theorem-2`)
 
 - **Thời gian:** 12/12, khoảng 21:25
-- **Mục tiêu:** Kiểm chứng Giả thuyết 2 (Mục 8.4) trên đề, chọn `m1 = p`, `m2 = q`, và lấy flag trên môi trường cục bộ.
+- **Mục tiêu:** Kiểm chứng Giả thuyết 3 (Mục 8.4) trên đề, chọn `m1 = p`, `m2 = q`, và lấy flag trên môi trường cục bộ.
 - **File đề:** `challenges/clt2/chinese-lazy-theorem-2.py`
 
 ### Ý tưởng
@@ -450,16 +450,137 @@ Dán từng ứng viên. Sai thì in `nope` và cho đoán tiếp, đúng thì i
 - **Nguyên nhân:** Tôi dùng `=` (phép gán) thay vì `==` (phép so sánh) trong điều kiện.
 - **Cách khắc phục:** Gõ lại `s = 1 if x == 0 else 0`.
 - **Học được:** `=` gán giá trị cho biến, `==` so sánh hai giá trị.
-- **Bằng chứng:** hiện trong `evidence/22-clt2-crt-candidates.png`.
+- **Bằng chứng:** `evidence/22-clt2-crt-candidates.png`.
 
 ### Kết quả
-- Tính được 30 ứng viên từ `r1`, `r2`, đoán lần lượt cho tới khi trúng. Số lần đoán: _(điền, bằng số dòng `nope` cộng 1, luôn ≤ 30)_.
-- Chương trình in flag `lactf{n0t_$o_l@@AzY_aNYm0Re}`.
-- Giả thuyết 2 **đúng**: `target` nằm trong 30 ứng viên và được chương trình chấp nhận.
+- Tính được 30 ứng viên từ `r1`, `r2`, đoán lần lượt cho tới khi trúng. Số lần đoán: Không ghi lại.
+- Chương trình in flag `lactf{n0t_$o_l@a@AzY_aNYm0Re}`.
+- Giả thuyết 3 **đúng**: `target` nằm trong 30 ứng viên và được chương trình chấp nhận.
 
 ### Biện pháp phòng thủ
-Giới hạn `modulus ≤ max(p, q)` vẫn quá rộng: hai lượt hỏi, mỗi lượt khoảng 512 bit, cộng với 30 lần đoán, đủ để lộ toàn bộ `target` (khoảng 1029 bit). Cách sửa là hạ cận `modulus` xuống nhỏ (ví dụ `≤ 2^64`, hai lượt chỉ cho khoảng 128 bit), hoặc giảm số lượt hỏi và số lần đoán.
-## Mục 10. Tài liệu tham khảo đã dùng 
+Giới hạn `modulus ≤ max(p, q)` vẫn quá rộng: hai lượt hỏi, mỗi lượt khoảng 512 bit, cộng với 30 lần đoán, đủ để lộ toàn bộ `target` (khoảng 1029 bit). Cách sửa là hạ cận `modulus` xuống nhỏ (ví dụ `≤ 2^64`, hai lượt chỉ cho khoảng 128 bit), hoặc giảm số lượt hỏi và số lần đoán hoặc chỉ cho hỏi một lần.
+
+
+## Mục 10. Tự động hóa lời giải
+ 
+- **Thời gian:** 28/12, khoảng 23:10
+- **Mục tiêu:** Thay thao tác copy-paste thủ công ở Mục 7 và Mục 9 bằng script chạy lại được.
+- **File:** `scripts/common.py`, `scripts/solve1.py`, `scripts/solve2.py`.
+ 
+### Cách hoạt động
+- `common.py`: chạy file đề như một tiến trình con (`subprocess`, tùy chọn `-u` để output không bị đệm), đợi đúng lời nhắc rồi mới gửi dữ liệu.
+- `solve1.py`: gửi `modulus = 2**1024`, nhận lại `target` và đoán.
+- `solve2.py`: hỏi `target mod p` và `target mod q`, ghép bằng hàm `crt` tự viết, thử lần lượt `x + i*pq`.
+ 
+### Lệnh đã chạy
+```bash
+cd ~/Documents/CTF_Project
+docker run --rm -v "$PWD":/work ctf-crypto python scripts/solve1.py
+for i in 1 2 3 4 5; do docker run --rm -v "$PWD":/work ctf-crypto python scripts/solve2.py; done
+```
+ 
+### Kết quả
+- Bài 1: in ra `lactf{test_flag_local}` (nội dung `flag.txt` giả dùng khi chạy cục bộ).
+- Bài 2: cả 5 lần chạy đều in ra `lactf{n0t_$o_l@a@AzY_aNYm0Re}`.
+ 
+| Lần chạy bài 2 | 1 | 2 | 3 | 4 | 5 |
+|---|---|---|---|---|---|
+| Số lần đoán | 23 | 19 | 6 | 25 | 17 |
+ 
+- **Bằng chứng:** `evidence/23-solve1-script.png`, `evidence/24-solve2-script.png`
+ 
+### Nhận xét
+- Số lần đoán luôn không quá 30, phù hợp với cận đã chứng minh ở Mục 8.4.
+- Số lần đoán thay đổi giữa các lần chạy vì `p`, `q`, `target` được sinh ngẫu nhiên mỗi lần.
+- Trung bình 5 lần là 18, so với kỳ vọng 15,5 nếu vị trí đúng phân bố đều trên 30 ứng viên. Mẫu 5 lần quá nhỏ để kết luận về phân bố.
+- **Giới hạn:** mới chạy trên bản cục bộ, chưa chạy trên dịch vụ từ xa.
+- **Điều tôi hiểu được:** Khi viết thành script, việc trao đổi với chương trình đề phải đúng thứ tự: đợi đúng lời nhắc rồi mới gửi, và chạy đề với `-u` để output không bị giữ trong bộ đệm. Lời giải bài 2 không phụ thuộc vào may rủi: CRT cho đúng `target mod pq`, nên chỉ còn tối đa 30 ứng viên và 30 lần đoán luôn đủ. Ngẫu nhiên chỉ quyết định phải đoán đến lần thứ mấy.
+ 
+### Đối chiếu với lời giải có sẵn
+Kho `lactf-archive` có kèm `solve.py` cho cả hai bài, và lệnh `cp -r` ở Mục 3 đã chép các file này vào `clt1/`, `clt2/`. Trước đó chưa thám khảo solver có sẵn, tự khai phá có sự giúp sức của AI. Ý tưởng khai thác giống nhau, khác ở cách cài đặt:
+ 
+| Tiêu chí | `solve.py` gốc | Script ở Mục 10 |
+|---|---|---|
+| Kết nối | `pwntools`, `remote` tới `lac.tf` (cổng 31110, 31111) | `subprocess`, chạy file đề cục bộ |
+| Modulus bài 1 | `n + 1` | `2**1024` |
+| Ghép CRT | Tự viết Euclid mở rộng, xét riêng `p > q` và `p < q` | `pow(m1, -1, m2)`, một công thức cho mọi thứ tự |
+| Ứng viên bài 2 | `i` từ 0 đến 29 | Từ 0 đến 29, hoặc từ 1 đến 30 khi `x = 0` |
+ 
+- **Modulus bài 1:** cả hai giá trị đều lớn hơn `target`. `n + 1` là giá trị sát hơn nhưng phải tính từ `p`, `q`; `2**1024` không cần dùng `p`, `q`.
+- **CRT:** Euclid mở rộng cho `s`, `t` thỏa `s*p + t*q = 1` (khi `p > q`), nên `q_mod*s*p + p_mod*t*q` đúng với cả hai đồng dư. Nghiệm CRT theo mod `pq` là duy nhất, nên hai cách cho cùng kết quả.
+- **Trường hợp biên `x = 0`:** script gốc đoán cả số 0 và không bao giờ đoán `30pq`, nên sẽ thất bại nếu `target = 30pq`. Xác suất là `1/(30pq)`, không đáng kể trên thực tế.
+ 
+### Thí nghiệm bổ sung
+- **Thời gian:** 30/12, khoảng 22:30
+- **File:** `scripts/experiments.py` 
+- **Lệnh:** `docker run --rm -v "$PWD":/work ctf-crypto python scripts/experiments.py`
+- **Bằng chứng:** `evidence/25-experiments.png`
+ 
+| Thí nghiệm | Kết quả |
+|---|---|
+| Hàm `crt` tự viết so với `sympy` | Trùng khớp 1000/1000 |
+| Cặp `(p, q)`, 100 lần | Thành công 100/100; số lần đoán 1-30, trung bình 15,61 |
+| Cặp `(M, M-1)`, 100 lần | Thành công 100/100; số lần đoán 1-28, trung bình 13,91 |
+| Vá bài 1 (`modulus <= 2^64`), 20 lần | Tấn công thành công 0/20 |
+| Vá bài 2 (`modulus <= 2^64`), 20 lần | Tấn công thành công 0/20 |
+ 
+Phân bố số lần đoán theo nhóm 1-5, 6-10, ..., 26-30:
+ 
+| Cặp | 1-5 | 6-10 | 11-15 | 16-20 | 21-25 | 26-30 |
+|---|---|---|---|---|---|---|
+| `(p, q)` | 16 | 21 | 13 | 16 | 18 | 16 |
+| `(M, M-1)` | 16 | 20 | 20 | 22 | 17 | 5 |
+ 
+**Nhận xét**
+- Với `(p, q)`, `L = pq` và có đúng 30 ứng viên, số lần đoán trải khá đều, trung bình gần giá trị kỳ vọng 15,5.
+- Với `(M, M-1)`, `L = M(M-1)` lớn hơn `pq`, số ứng viên khoảng `30pq / L ≈ 30 * min(p,q) / max(p,q)`, thường nhỏ hơn 30. Vì vậy nhóm 26-30 ít hơn hẳn và trung bình thấp hơn. `(M, M-1)` cho nhiều thông tin hơn `(p, q)`.
+- Bản vá chặn được cả hai cách tấn công đã thử. Với bài 2, hai truy vấn chỉ cho khoảng 128 bit trong khoảng 1029 bit của `target`, nên 30 lần đoán gần như không có cơ hội trúng.
+ 
+---
+ 
+## Mục 11. Tự đánh giá
+ 
+### 11.1. Giả thuyết sai và chưa đầy đủ
+- **Giả thuyết 1 (bài 1) không dùng được:** tôi định lấy `target mod p` và `target mod q` rồi ghép bằng CRT, nhưng oracle chỉ cho hỏi một lần. Nguyên nhân là tôi suy từ tên bài trước khi xét giới hạn số lượt hỏi.
+- **Bài học:** liệt kê ràng buộc của oracle (số lượt, cận của `modulus`, số lần đoán) trước khi chọn công cụ toán.
+- **Ý tưởng được dùng lại:** Giả thuyết 1 sai ở bài 1 nhưng là nền tảng của lời giải bài 2, nơi có hai lượt hỏi.
+ 
+### 11.2. Khó khăn
+| Nhóm | Sự cố | Cách rút kinh nghiệm |
+|---|---|---|
+| Công cụ hệ thống | 1, 2 (`curl`, `newgrp`) | Kiểm tra công cụ có sẵn trên bản hệ điều hành mới |
+| Lệnh shell, Git | 3, 4, 5 | Hiểu từng phần của lệnh trước khi chạy |
+| Docker | 6, 7, 8 | Đọc đúng dòng lỗi, build lại sau khi sửa Dockerfile |
+| Python | 9 (`=` và `==`) | Viết thành file script thay vì gõ trực tiếp |
+ 
+### 11.3. Giới hạn
+- Chỉ chạy trên bản cục bộ, chưa chạy trên dịch vụ từ xa.
+- Mới thực nghiệm hai cặp modulus `(p, q)` và `(M, M-1)`, chưa thử cặp ngẫu nhiên.
+- Bản vá `modulus <= 2^64` mới được kiểm thử với đúng kiểu tấn công này, mỗi bài 20 lần; đây không phải chứng minh an toàn.
+- Phân bố số lần đoán dựa trên 100 lần chạy cho mỗi cặp, vẫn còn dao động ngẫu nhiên.
+ 
+### 11.4. So với kế hoạch ban đầu (28/10)
+| Nội dung dự kiến | Thực tế | Mức độ |
+|---|---|---|
+| Chuẩn bị môi trường sạch, lưu ảnh | Docker, ảnh trong `evidence/` | Hoàn thành |
+| Phân tích mã nguồn, ghi giả thuyết và lỗi | Mục 6 đến Mục 9 | Hoàn thành |
+| Tự giải trước, tham khảo sau | Tự giải trước có giúp sức bởi AI đối chiếu solver có sẵn sau  |  Hoàn thành|
+| Viết script bài 1 rồi điều chỉnh cho bài 2 | Giải tay trước, script viết ngày 28/12 với hỗ trợ một phần của AI | Hoàn thành |
+| Tự cài đặt phép toán, đối chiếu với thư viện | Hàm `crt` tự viết, trùng khớp `sympy` 1000/1000 | Hoàn thành |
+| Phân tích cơ chế, rủi ro thực tế, phòng thủ | Có cơ chế và phòng thủ, chưa phân tích rủi ro với hệ thống thực | Một phần |
+ 
+- **Dự đoán đã được xác nhận:** kế hoạch ghi việc đề liên quan đến CRT là "chưa được kiểm chứng". Kết quả: bài 1 không cần CRT, bài 2 cần.
+ 
+### 11.5. Nếu làm lại
+- Viết script ngay từ lần giải đầu để không phải dán số dài bằng tay.
+- Ghi số liệu (phiên bản, số lần đoán) ngay khi chạy.
+- Lên lịch kiểm thử biện pháp phòng thủ cùng lúc với khai thác.
+
+
+
+
+
+## Mục 12. Tài liệu tham khảo đã dùng 
  
 | Nguồn | Dùng để làm gì | Đã diễn giải bằng lời của mình? |
 |---|---|---|
@@ -473,7 +594,7 @@ Giới hạn `modulus ≤ max(p, q)` vẫn quá rộng: hai lượt hỏi, mỗi
 | Mục | Số giờ |
 |---|---|
 | 1-5. Thiết lập môi trường, Git, Docker | 2 |
-| 6-9. Phân tích, học bài, giải bài | 12|
-| Viết báo cáo |3 |
-| **Tổng** | 17|
+| 6-11. Phân tích, học bài, giải bài | 17|
+| Viết báo cáo |5|
+| **Tổng** |24|
  
